@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mind Over Muscle</title>
+  <style>
+    :root {
+      --color-bg: #111827;
+      --color-text: #ffffff;
+      --color-text-muted: #9ca3af;
+      --color-primary: #14b8a6;
+      --color-primary-hover: #0d9488;
+      --color-green: #22c55e;
+      --color-green-hover: #16a34a;
+      --color-red: #ef4444;
+      --color-cyan: #22d3ee;
+      --color-yellow: #facc15;
+      --color-purple: #c084fc;
+      --color-gray-500: #6b7280;
+      --color-gray-600: #4b5563;
+      --color-gray-700: #374151;
+      --color-gray-800: #1f2937;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+    }
+
+    /* Basic Reset & Setup */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--color-bg);
+      color: var(--color-text);
+      font-family: var(--font-sans);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 1rem;
+    }
+
+    main {
+        position: relative;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .background-glow {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(circle at center, rgba(45, 212, 191, 0.1), transparent 40%);
+        z-index: -1;
+    }
+    
+    .error-toast {
+        position: absolute;
+        top: 1rem;
+        background-color: rgba(127, 29, 29, 0.9);
+        color: var(--color-text);
+        padding: 0.75rem 1rem;
+        border-radius: 0.5rem;
+        z-index: 10;
+    }
+
+    /* Game State Screens */
+    .screen {
+      text-align: center;
+      background-color: rgba(0, 0, 0, 0.5);
+      padding: 2.5rem;
+      border-radius: 0.5rem;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    
+    #playing-screen {
+        width: 100%;
+        gap: 2rem;
+        flex-direction: column;
+    }
+    
+    @media (min-width: 768px) {
+        #playing-screen {
+            flex-direction: row;
+            gap: 4rem;
+        }
+    }
+
+
+    /* Typography */
+    h1 { font-size: 2.25rem; font-weight: bold; margin-bottom: 0.5rem; }
+    h2 { font-size: 1.5rem; color: var(--color-text-muted); margin-bottom: 0.5rem; }
+    p { color: var(--color-text-muted); }
+    .intro-text { max-width: 28rem; margin: 0 auto 1.5rem; }
+    .final-score { font-size: 4.5rem; font-weight: bold; color: var(--color-cyan); margin-bottom: 1rem; }
+    
+    /* Buttons */
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-weight: bold;
+      padding: 0.75rem 2rem;
+      border-radius: 0.5rem;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease-in-out;
+      transform-origin: center;
+    }
+    .button:hover { transform: scale(1.05); }
+    .button:disabled { background-color: var(--color-gray-500); cursor: not-allowed; }
+    .button-start { background-color: var(--color-green); color: white; }
+    .button-start:hover:not(:disabled) { background-color: var(--color-green-hover); }
+    .button-again { background-color: var(--color-cyan); color: white; margin-bottom: 1.5rem; }
+    .button-again:hover { background-color: var(--color-primary-hover); }
+    .button-reset {
+        margin-left: 0.5rem;
+        padding: 0.25rem;
+        border-radius: 9999px;
+        color: var(--color-gray-500);
+        background: none;
+        line-height: 1;
+    }
+    .button-reset:hover {
+        color: white;
+        background-color: var(--color-gray-700);
+    }
+    .button svg { width: 1.5rem; height: 1.5rem; }
+    .button-reset svg { width: 1rem; height: 1rem; }
+
+    /* Score Display */
+    .score-display { margin-top: 2rem; color: var(--color-text-muted); }
+    .score-display-inline { color: var(--color-text-muted); font-size: 1.125rem; }
+    .score-display-inline span, .score-display span { display: inline-flex; align-items: center; }
+
+    /* Record Animation */
+    @keyframes pulse {
+        50% { opacity: .7; }
+    }
+    .new-record {
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin-bottom: 1rem;
+        animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    .high-record { color: var(--color-yellow); }
+    .low-record { color: var(--color-purple); }
+
+    /* Dynamometer */
+    .dynamometer {
+        width: 8rem;
+        height: 20rem;
+        background-color: rgba(55, 65, 81, 0.5); /* bg-gray-700/50 */
+        border-radius: 0.5rem;
+        padding: 0.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        border: 2px solid var(--color-gray-600);
+        box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+    }
+    .dynamometer-bar-container {
+        position: relative;
+        width: 3rem;
+        flex-grow: 1;
+        background-color: var(--color-gray-800);
+        border-radius: 9999px;
+        overflow: hidden;
+        border: 1px solid rgba(0,0,0,0.2);
+    }
+    #dynamometer-bar {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background-image: linear-gradient(to top, var(--color-red), var(--color-yellow), var(--color-green));
+        transition: height 0.5s ease-out;
+        height: 50%;
+    }
+    .dynamometer-ticks {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column-reverse;
+        justify-content: space-between;
+        padding: 0.5rem 0;
+    }
+    .dynamometer-tick {
+        height: 1px;
+        background-color: rgba(156, 163, 175, 0.5); /* gray-400/50 */
+        width: 100%;
+    }
+    .dynamometer-display {
+        margin-top: 1rem;
+        text-align: center;
+    }
+    #dynamometer-value {
+        font-size: 1.875rem;
+        font-weight: bold;
+        letter-spacing: 0.05em;
+    }
+    #dynamometer-value.high-strength { color: var(--color-green); animation: pulse 1s infinite; }
+    #dynamometer-value.low-strength { color: var(--color-red); }
+    .dynamometer-label {
+        font-size: 0.75rem;
+        color: var(--color-text-muted);
+        text-transform: uppercase;
+    }
+
+    /* Hand Animation */
+    .hand-animation-container {
+      position: relative;
+      width: 100%;
+      max-width: 18rem; /* Equivalent to max-w-sm */
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    @keyframes squeeze {
+        0%, 100% { transform: rotate(0deg); }
+        50% { transform: rotate(-15deg); }
+    }
+    #animated-group {
+        transform-origin: 100px 100px;
+        animation-name: squeeze;
+        animation-iteration-count: infinite;
+        animation-play-state: running;
+    }
+    #veins path {
+        opacity: 0;
+        transition: opacity 0.3s ease-in-out;
+        stroke: #3b82f6;
+    }
+    #veins.active path {
+        opacity: 1;
+        animation: pulse-veins 0.8s infinite;
+    }
+    @keyframes pulse-veins {
+        0%, 100% { stroke-width: 1.5; }
+        50% { stroke-width: 3; }
+    }
+    #sweat path {
+        opacity: 0;
+        transition: opacity 0.3s ease-in-out;
+        fill: #60a5fa;
+    }
+    #sweat.active path {
+        opacity: 0.8;
+        animation: drip 2s infinite ease-out;
+    }
+    @keyframes drip {
+        0% { transform: translateY(0); opacity: 0.8; }
+        80% { transform: translateY(15px); opacity: 0; }
+        100% { transform: translateY(15px); opacity: 0; }
+    }
+    
+    /* Playing UI - Right Panel */
+    .playing-ui-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        height: 20rem;
+        width: 16rem;
+    }
+    .timer-display { text-align: center; }
+    .timer-label { font-size: 1.125rem; color: var(--color-text-muted); }
+    #timer { font-family: monospace; font-size: 3.75rem; font-weight: bold; color: white; }
+    .mic-indicator-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+    }
+    #mic-indicator-bg {
+        padding: 1rem;
+        border-radius: 9999px;
+        transition: background-color 0.3s;
+        background-color: rgba(55, 65, 81, 0.5); /* gray-700/50 */
+    }
+    #mic-indicator-bg.listening {
+        background-color: rgba(239, 68, 68, 0.3); /* red-500/30 */
+        animation: pulse 1.5s infinite;
+    }
+    #mic-icon { width: 2rem; height: 2rem; color: var(--color-text-muted); }
+    #mic-icon.listening { color: var(--color-red); }
+    #mic-status { color: var(--color-text-muted); font-size: 0.875rem; height: 1.5rem; }
+    
+    .feedback-container { width: 100%; }
+    #sentiment-feedback {
+        height: 2rem;
+        text-align: center;
+        font-size: 1.25rem;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+    .motivational-text { color: #4ade80; }
+    .demotivational-text { color: #f87171; }
+    
+    #transcription-log {
+        text-align: left;
+        color: var(--color-text-muted);
+        height: 5.5em;
+        padding: 0.5rem;
+        border: 1px solid var(--color-gray-600);
+        background-color: rgba(31, 41, 55, 0.5); /* gray-800/50 */
+        border-radius: 0.25rem;
+        overflow-y: auto;
+        scroll-behavior: smooth;
+    }
+    #transcription-log p { margin-bottom: 0.25rem; }
+
+    .hidden {
+      display: none !important;
+    }
+
+  </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+  <div class="background-glow"></div>
+  <div id="error-toast" class="error-toast hidden"></div>
+  <main>
+    <!-- Idle Screen -->
+    <div id="idle-screen" class="screen">
+      <h1>Mind Over Muscle</h1>
+      <p class="intro-text">
+        Use your voice to influence the gripper's strength. Speak motivational or demotivational phrases and watch what happens. You have 30 seconds.
+      </p>
+      <button id="start-button" class="button button-start">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+        Start Game
+      </button>
+      <div class="score-display">
+        <span>Highest Score: <span id="idle-high-score">50</span></span> &bull;
+        <span class="inline-flex items-center ml-2">
+            Lowest Score: <span id="idle-low-score">50</span>
+            <button id="idle-reset-low-score" class="button button-reset" title="Reset lowest score" aria-label="Reset lowest score">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 4L15 9A8.5 8.5 0 008.5 9.5a8.5 8.5 0 0011 5.5M4 20l5-5A8.5 8.5 0 0015.5 14.5a8.5 8.5 0 00-11-5.5" />
+                </svg>
+            </button>
+        </span>
+      </div>
+    </div>
+
+    <!-- Playing Screen -->
+    <div id="playing-screen" class="screen hidden">
+        <div style="display: flex; align-items: center; gap: 2rem;">
+            <div class="dynamometer">
+                <div class="dynamometer-bar-container">
+                    <div id="dynamometer-bar"></div>
+                    <div class="dynamometer-ticks">
+                        <div class="dynamometer-tick"></div><div class="dynamometer-tick"></div><div class="dynamometer-tick"></div><div class="dynamometer-tick"></div><div class="dynamometer-tick"></div><div class="dynamometer-tick"></div><div class="dynamometer-tick"></div><div class="dynamometer-tick"></div><div class="dynamometer-tick"></div><div class="dynamometer-tick"></div><div class="dynamometer-tick"></div>
+                    </div>
+                </div>
+                <div class="dynamometer-display">
+                    <div id="dynamometer-value">50</div>
+                    <div class="dynamometer-label">Strength</div>
+                </div>
+            </div>
+            <div class="hand-animation-container">
+                <svg viewBox="0 0 200 200" style="width: 100%; height: 100%;">
+                    <path d="M100 60 A 40 40 0 0 1 100 140" stroke="#9ca3af" stroke-width="12" fill="none" stroke-linecap="round" />
+                    <path d="M100 60 L 60 60" stroke="#9ca3af" stroke-width="12" fill="none" stroke-linecap="round" />
+                    <path d="M100 140 L 60 140" stroke="#9ca3af" stroke-width="12" fill="none" stroke-linecap="round" />
+                    <path d="M100 70 C 110 75, 90 85, 100 90 S 90 105, 100 110 S 90 125, 100 130" stroke="#e5e7eb" stroke-width="4" fill="none" />
+                    <g id="animated-group">
+                        <path d="M100 60 A 40 40 0 0 0 100 140" stroke="#f87171" stroke-width="12" fill="none" stroke-linecap="round" />
+                        <path d="M100 60 L 140 60" stroke="#f87171" stroke-width="12" fill="none" stroke-linecap="round" />
+                        <path d="M100 140 L 140 140" stroke="#f87171" stroke-width="12" fill="none" stroke-linecap="round" />
+                        <g transform="translate(10, 5) scale(0.9)">
+                            <path fill="#fcebc5" stroke="#a16207" stroke-width="1" d="M140.7,112.9c-2.1-1-4.7-1.4-7-0.9c-10.9,2.4-19.8,11.3-21,22.3c-0.8,7.3,1.9,14.6,6.5,19.9 c2,2.3,4.5,4.1,7.2,5.2c1.7,0.7,3.5,1.1,5.3,1.1c5,0,9.7-2.6,12.4-6.8c5-7.7,4.3-18.1-1.6-25C146.4,121.8,144.1,116.1,140.7,112.9z"/>
+                            <path fill="#fcebc5" stroke="#a16207" stroke-width="1" d="M141.6,56.7c-0.2,0-0.4,0-0.6,0c-7.3-0.5-13.8,4.2-15.6,11.3c-1,4-0.1,8.3,2.5,11.6 c6.3,8.1,17.2,10.1,25.3,3.8c3.2-2.5,5.1-6.2,5.3-10.1c0.5-7.3-4.2-13.8-11.3-15.6C145.4,57.1,143.5,56.7,141.6,56.7z"/>
+                            <path fill="#fcebc5" stroke="#a16207" stroke-width="1" d="M165.7,64.2c-7.3-0.5-13.8,4.2-15.6,11.3c-1,4-0.1,8.3,2.5,11.6 c6.3,8.1,17.2,10.1,25.3,3.8c3.2-2.5,5.1-6.2,5.3-10.1c0.5-7.3-4.2-13.8-11.3-15.6C169.9,64.6,167.8,64.2,165.7,64.2z"/>
+                            <path fill="#fcebc5" stroke="#a16207" stroke-width="1" d="M187.3,79.5c-7.1,1.8-12.2,8-11.7,15.1c0.3,4,2.3,7.6,5.4,10 c7.1,5.5,17.2,4.3,22.7-2.8c4.2-5.4,4.5-12.7,0.8-18.4c-2.4-3.7-6.2-6.2-10.4-6.8C192.3,76.3,189.6,77.7,187.3,79.5z"/>
+                            <path fill="#fcebc5" stroke="#a16207" stroke-width="1" d="M125.8,51.8c-2.9-0.1-5.7,1-7.9,3.1c-5.7,5.5-6,14.4-0.5,20.1c3.5,3.6,8.2,5.3,12.9,4.7 c7.3-1,13-7,14.2-14.2c0.8-5-1.5-9.9-5.3-13C138.6,52.1,132.4,49.9,125.8,51.8z"/>
+                        </g>
+                        <g id="veins" transform="translate(10, 5) scale(0.9)">
+                            <path d="M135 90 Q 142 105 145 125" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                            <path d="M165 95 Q 160 110 155 130" stroke-width="1" fill="none" stroke-linecap="round"/>
+                            <path d="M130 140 Q 140 145 150 155" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                        </g>
+                        <g id="sweat" transform="translate(10, 5) scale(0.9)">
+                            <path d="M130 68 Q 132 73 130 75 Q 128 73 130 68 Z" />
+                            <path d="M148 60 Q 150 65 148 67 Q 146 65 148 60 Z" />
+                            <path d="M170 70 Q 172 75 170 77 Q 168 75 170 70 Z" />
+                        </g>
+                    </g>
+                </svg>
+            </div>
+        </div>
+        <div class="playing-ui-panel">
+            <div class="timer-display">
+                <p class="timer-label">Time Left</p>
+                <p id="timer">30</p>
+            </div>
+            <div class="mic-indicator-container">
+               <div id="mic-indicator-bg">
+                 <svg id="mic-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                     <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                     <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                     <line x1="12" y1="19" x2="12" y2="23"></line>
+                     <line x1="8" y1="23" x2="16" y2="23"></line>
+                 </svg>
+               </div>
+               <p id="mic-status">Mic is off</p>
+            </div>
+            <div class="feedback-container">
+                <div id="sentiment-feedback"></div>
+                <div id="transcription-log">
+                    <p id="log-placeholder" style="font-style: italic; text-align: center; padding-top: 1.5rem; color: var(--color-gray-500);">Speak now...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Finished Screen -->
+    <div id="finished-screen" class="screen hidden">
+      <h2>Game Over!</h2>
+      <p>Your final strength was:</p>
+      <p id="final-score" class="final-score">50</p>
+      <p id="new-record-message" class="new-record hidden"></p>
+      <button id="play-again-button" class="button button-again">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 4L15 9A8.5 8.5 0 008.5 9.5a8.5 8.5 0 0011 5.5M4 20l5-5A8.5 8.5 0 0015.5 14.5a8.5 8.5 0 00-11-5.5" />
+        </svg>
+        Play Again
+      </button>
+      <div class="score-display-inline">
+        <span>Highest: <span id="finished-high-score">50</span></span> &bull;
+        <span class="inline-flex items-center ml-2">
+            Lowest: <span id="finished-low-score">50</span>
+            <button id="finished-reset-low-score" class="button button-reset" title="Reset lowest score" aria-label="Reset lowest score">
+                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 4L15 9A8.5 8.5 0 008.5 9.5a8.5 8.5 0 0011 5.5M4 20l5-5A8.5 8.5 0 0015.5 14.5a8.5 8.5 0 00-11-5.5" />
+                </svg>
+            </button>
+        </span>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // --- CONFIGURATION ---
+    const GAME_DURATION = 30;
+
+    // --- STATE ---
+    let gameState = 'idle'; // 'idle', 'playing', 'finished'
+    let strength = 50;
+    let timeLeft = GAME_DURATION;
+    let highScore = 50;
+    let lowScore = 50;
+    let isAnalyzing = false;
+    let isListening = false;
+    let lastSentiment = null; // 'motivational', 'demotivational', 'neutral'
+    let timerInterval = null;
+    let fluctuationInterval = null;
+    let lastTranscript = '';
+
+    // --- DOM ELEMENTS ---
+    const idleScreen = document.getElementById('idle-screen');
+    const playingScreen = document.getElementById('playing-screen');
+    const finishedScreen = document.getElementById('finished-screen');
+    const startButton = document.getElementById('start-button');
+    const playAgainButton = document.getElementById('play-again-button');
+    const idleResetButton = document.getElementById('idle-reset-low-score');
+    const finishedResetButton = document.getElementById('finished-reset-low-score');
+    const errorToast = document.getElementById('error-toast');
+
+    // --- UI UPDATE FUNCTIONS ---
+    function updateScores() {
+        document.getElementById('idle-high-score').textContent = highScore;
+        document.getElementById('idle-low-score').textContent = lowScore;
+        document.getElementById('finished-high-score').textContent = highScore;
+        document.getElementById('finished-low-score').textContent = lowScore;
+    }
+
+    function updateDynamometer() {
+        const valueEl = document.getElementById('dynamometer-value');
+        const barEl = document.getElementById('dynamometer-bar');
+        const roundedStrength = Math.round(strength);
+        const clampedStrength = Math.max(0, Math.min(100, strength));
+        
+        valueEl.textContent = roundedStrength;
+        valueEl.className = '';
+        if (roundedStrength > 100) valueEl.classList.add('high-strength');
+        if (roundedStrength < 0) valueEl.classList.add('low-strength');
+        
+        barEl.style.height = `${clampedStrength}%`;
+    }
+    
+    function updateHandAnimation() {
+        const animatedGroup = document.getElementById('animated-group');
+        const veins = document.getElementById('veins');
+        const sweat = document.getElementById('sweat');
+
+        const clampedStrength = Math.max(0, Math.min(100, strength));
+        const animationDuration = 2 - (clampedStrength / 100) * 1.5;
+        
+        animatedGroup.style.animationDuration = `${animationDuration}s`;
+        animatedGroup.style.animationPlayState = gameState === 'finished' ? 'paused' : 'running';
+        
+        veins.classList.toggle('active', lastSentiment === 'motivational');
+        sweat.classList.toggle('active', lastSentiment === 'demotivational');
+    }
+    
+    function updateMicIndicator() {
+        const bg = document.getElementById('mic-indicator-bg');
+        const icon = document.getElementById('mic-icon');
+        const status = document.getElementById('mic-status');
+        
+        bg.classList.toggle('listening', isListening);
+        icon.classList.toggle('listening', isListening);
+        status.textContent = isListening ? 'Listening...' : 'Mic is off';
+    }
+
+    function updateSentimentFeedback() {
+        const el = document.getElementById('sentiment-feedback');
+        if (!lastSentiment) {
+            el.innerHTML = '';
+            return;
+        }
+
+        let text = 'Neutral';
+        let colorClass = '';
+        let symbol = '🤔';
+
+        if (lastSentiment === 'motivational') {
+            text = 'Motivational!';
+            colorClass = 'motivational-text';
+            symbol = '💪+';
+        } else if (lastSentiment === 'demotivational') {
+            text = 'Demotivational';
+            colorClass = 'demotivational-text';
+            symbol = '😩-';
+        }
+        
+        el.textContent = `${symbol} ${text}`;
+        el.className = colorClass;
+        el.id = 'sentiment-feedback';
+    }
+    
+    function addLogEntry(text, sentiment) {
+        const logContainer = document.getElementById('transcription-log');
+        document.getElementById('log-placeholder')?.remove();
+
+        const p = document.createElement('p');
+        p.textContent = `» ${text}`;
+        if (sentiment === 'motivational') p.style.color = '#4ade80';
+        if (sentiment === 'demotivational') p.style.color = '#f87171';
+        
+        logContainer.appendChild(p);
+        logContainer.scrollTop = logContainer.scrollHeight;
+    }
+    
+    function showToast(message) {
+        errorToast.textContent = message;
+        errorToast.classList.remove('hidden');
+        setTimeout(() => errorToast.classList.add('hidden'), 5000);
+    }
+
+    function render() {
+        idleScreen.classList.toggle('hidden', gameState !== 'idle');
+        playingScreen.classList.toggle('hidden', gameState !== 'playing');
+        finishedScreen.classList.toggle('hidden', gameState !== 'finished');
+
+        if (gameState === 'playing') {
+            updateDynamometer();
+            updateHandAnimation();
+            updateMicIndicator();
+            document.getElementById('timer').textContent = timeLeft;
+        } else if (gameState === 'finished') {
+            const finalStrength = Math.round(strength);
+            document.getElementById('final-score').textContent = finalStrength;
+        }
+    }
+
+    // --- SPEECH RECOGNITION ---
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+
+    function setupSpeechRecognition() {
+        if (!SpeechRecognition) {
+            startButton.disabled = true;
+            showToast('Speech recognition is not supported in this browser.');
+            return;
+        }
+        recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+
+        recognition.onstart = () => {
+            isListening = true;
+            updateMicIndicator();
+        };
+
+        recognition.onend = () => {
+            isListening = false;
+            updateMicIndicator();
+        };
+
+        recognition.onerror = (event) => {
+            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                showToast("Microphone access denied. Please enable it in your browser settings.");
+            } else {
+                showToast(`Speech recognition error: ${event.error}`);
+            }
+            isListening = false;
+            updateMicIndicator();
+        };
+
+        recognition.onresult = (event) => {
+            let finalTranscript = '';
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                if (event.results[i].isFinal) {
+                    finalTranscript += event.results[i][0].transcript;
+                }
+            }
+            if (finalTranscript && finalTranscript !== lastTranscript) {
+                lastTranscript = finalTranscript;
+                handleTranscript(finalTranscript.trim());
+            }
+        };
+    }
+
+    function startListening() {
+        if (recognition && !isListening) {
+            try {
+                lastTranscript = '';
+                recognition.start();
+            } catch (e) {
+                console.error("Error starting recognition:", e);
+            }
+        }
+    }
+
+    function stopListening() {
+        if (recognition && isListening) {
+            recognition.stop();
+        }
+    }
+
+    // --- LOCAL SENTIMENT ANALYSIS ---
+    async function analyzeSentiment(text) {
+      if (!text) return 'neutral';
+
+      const motivationalWords = ['yes', 'strong', 'power', 'great', 'amazing', 'win', 'go', 'push', 'harder', 'better', 'faster', 'succeed', 'crush', 'unleash', 'beast', 'come on'];
+      const demotivationalWords = ['no', 'weak', 'can\'t', 'stop', 'quit', 'tired', 'sore', 'pain', 'give up', 'fail', 'lose', 'don\'t'];
+      
+      const lowerText = text.toLowerCase();
+      
+      const hasMotivational = motivationalWords.some(word => lowerText.includes(word));
+      const hasDemotivational = demotivationalWords.some(word => lowerText.includes(word));
+      
+      if (hasMotivational && !hasDemotivational) {
+          return 'motivational';
+      }
+      if (hasDemotivational && !hasMotivational) {
+          return 'demotivational';
+      }
+      
+      return 'neutral';
+    }
+
+
+    // --- GAME LOGIC ---
+    function cleanUpIntervals() {
+        if (timerInterval) clearInterval(timerInterval);
+        if (fluctuationInterval) clearInterval(fluctuationInterval);
+    }
+    
+    async function handleTranscript(transcript) {
+        if (isAnalyzing || gameState !== 'playing') return;
+        
+        isAnalyzing = true;
+        const logContainer = document.getElementById('transcription-log');
+        const analyzingText = document.createElement('p');
+        analyzingText.textContent = 'Analyzing...';
+        analyzingText.style.fontStyle = 'italic';
+        analyzingText.style.color = 'var(--color-cyan)';
+        logContainer.appendChild(analyzingText);
+        logContainer.scrollTop = logContainer.scrollHeight;
+
+        const sentiment = await analyzeSentiment(transcript);
+        
+        logContainer.removeChild(analyzingText);
+        addLogEntry(transcript, sentiment);
+
+        lastSentiment = sentiment;
+        updateSentimentFeedback();
+        updateHandAnimation();
+        
+        if (sentiment === 'motivational') {
+            strength += 10 + Math.random() * 5;
+        } else if (sentiment === 'demotivational') {
+            strength -= 10 - Math.random() * 5;
+        }
+        updateDynamometer();
+
+        setTimeout(() => {
+            lastSentiment = null;
+            updateSentimentFeedback();
+            updateHandAnimation();
+            isAnalyzing = false;
+        }, 2000);
+    }
+
+    function resetLowScore() {
+        lowScore = 50;
+        localStorage.removeItem('mindOverMuscleLowScore');
+        updateScores();
+    }
+
+    function startGame() {
+        cleanUpIntervals();
+        gameState = 'playing';
+        strength = 50;
+        timeLeft = GAME_DURATION;
+        lastSentiment = null;
+        isAnalyzing = false;
+        document.getElementById('transcription-log').innerHTML = '<p id="log-placeholder" style="font-style: italic; text-align: center; padding-top: 1.5rem; color: var(--color-gray-500);">Speak now...</p>';
+
+        startListening();
+
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            if (timeLeft <= 0) {
+                endGame();
+            }
+            render();
+        }, 1000);
+        
+        fluctuationInterval = setInterval(() => {
+            strength += (Math.random() - 0.5) * 0.5;
+            updateDynamometer();
+            updateHandAnimation();
+        }, 100);
+        
+        render();
+    }
+    
+    function endGame() {
+        cleanUpIntervals();
+        stopListening();
+        
+        const finalStrength = Math.round(strength);
+        let recordSet = null;
+        
+        if (finalStrength > highScore) {
+            recordSet = 'high';
+            highScore = finalStrength;
+            localStorage.setItem('mindOverMuscleHighScore', String(highScore));
+        }
+        if (finalStrength < lowScore) {
+            recordSet = 'low';
+            lowScore = finalStrength;
+            localStorage.setItem('mindOverMuscleLowScore', String(lowScore));
+        }
+        
+        updateScores();
+        
+        const recordMessageEl = document.getElementById('new-record-message');
+        recordMessageEl.classList.add('hidden');
+        if (recordSet === 'high') {
+            recordMessageEl.textContent = '✨ New High Score! ✨';
+            recordMessageEl.className = 'new-record high-record';
+        } else if (recordSet === 'low') {
+            recordMessageEl.textContent = '🥶 New Low Score! 🥶';
+            recordMessageEl.className = 'new-record low-record';
+        }
+
+        gameState = 'finished';
+        render();
+    }
+
+    // --- INITIALIZATION ---
+    function init() {
+        const storedHighScore = localStorage.getItem('mindOverMuscleHighScore');
+        if (storedHighScore) highScore = Number(storedHighScore);
+        const storedLowScore = localStorage.getItem('mindOverMuscleLowScore');
+        if (storedLowScore) lowScore = Number(storedLowScore);
+        
+        updateScores();
+        setupSpeechRecognition();
+        
+        startButton.addEventListener('click', startGame);
+        playAgainButton.addEventListener('click', startGame);
+        idleResetButton.addEventListener('click', resetLowScore);
+        finishedResetButton.addEventListener('click', resetLowScore);
+        
+        render();
+    }
+
+    init();
+  </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
